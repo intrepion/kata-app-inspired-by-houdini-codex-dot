@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {render,projectPoint,colorAt} from '../src/renderer.js';
+test('projects the center and paints points back to front without leaking compositing state',()=>{
+ const camera={yaw:0,pitch:0,zoom:1};
+ assert.deepEqual(projectPoint({x:0,y:0,z:0},camera,400,200),{x:200,y:102,z:0});
+ assert.equal(colorAt('unknown',-10),colorAt('ember',0));
+ assert.equal(colorAt('ember',10),colorAt('ember',.999));
+ const arcs=[], segments=[],rects=[],stops=[];
+ const ctx={fillRect(...r){rects.push(r)},createRadialGradient(){return {addColorStop(...s){stops.push(s)}}},beginPath(){},moveTo(){},lineTo(...l){segments.push(l)},stroke(){},fill(){},arc(...a){arcs.push([...a,this.globalCompositeOperation,this.globalAlpha])}};
+ const canvas={width:400,height:200,getContext(kind){assert.equal(kind,'2d');return ctx}};
+ const study={camera,palette:'ember',pointSize:4};
+ assert.equal(render(canvas,[{x:1,y:1,z:10},{x:-1,y:-1,z:-10}],study,{ratio:2,grid:false}),2);
+ assert.deepEqual(arcs.map(([x,,r,,,mode,alpha])=>[x,r,mode,alpha]),[[145,4.4,'lighter',.45],[255,11.2,'lighter',.95]]);
+ assert.deepEqual(rects,[[0,0,400,200],[0,0,400,200]]);
+ assert.deepEqual(stops,[[0,'#20252a'],[1,'#10151a']]);
+ assert.equal(segments.length,0);
+ assert.equal(ctx.globalAlpha,1);
+ assert.equal(ctx.globalCompositeOperation,'source-over');
+ assert.equal(render(canvas,[],study),0);
+ assert.equal(segments.length,26);
+});
