@@ -21,3 +21,21 @@ test('history is bounded and snapshots independent',()=>{const h=new History(2),
 test('palettes interpolate to valid color',()=>{assert.match(colorAt('ember',.5),/^rgb\(\d+,\d+,\d+\)$/);assert.match(colorAt('invalid',2),/^rgb/);});
 test('camera projection is finite and center maps to center',()=>{const c={yaw:0,pitch:0,zoom:1};assert.deepEqual(projectPoint({x:0,y:0,z:0},c,1000,600),{x:500,y:306,z:0});});
 test('random generator stable and in range',()=>{const a=random(12),b=random(12);for(let i=0;i<100;i++){const n=a();assert.equal(n,b());assert.ok(n>=0&&n<1);}});
+
+test('opening a minimal study restores usable defaults for omitted editor settings',()=>{
+ const minimal={format:'fluxgrove',version:1,nodes:[{id:'source-static',type:'source'}]};
+ const study=validateProject(minimal);
+ assert.equal(study.title,'Untitled study');
+ assert.equal(study.palette,'ember');
+ assert.deepEqual(study.camera,{yaw:.62,pitch:.34,zoom:1});
+ assert.equal(study.nodes[0].params.shape,'torus');
+ assert.ok(study.nodes[0].enabled);
+ assert.ok(generate(study).length>0);
+});
+test('undo and redo leave a study alone when their stacks are empty',()=>{
+ const study=preset('tide'), history=new History();
+ assert.equal(history.undo(study),study);
+ assert.equal(history.redo(study),study);
+ assert.deepEqual(history.past,[]);
+ assert.deepEqual(history.future,[]);
+});
