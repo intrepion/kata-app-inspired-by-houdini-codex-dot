@@ -39,3 +39,17 @@ test('undo and redo leave a study alone when their stacks are empty',()=>{
  assert.deepEqual(history.past,[]);
  assert.deepEqual(history.future,[]);
 });
+
+test('gather contracts or expands horizontal coordinates without moving height',()=>{
+ const original=preset('blank'),plain=generate(original,0);
+ for(const amount of [-.5,.5]){
+  const changed={...original,nodes:[...original.nodes,node('attract',{amount})]};
+  const result=generate(changed,0);
+  const factor=1-amount*.7;
+  for(let i=0;i<8;i++){
+   assert.equal(result[i].x,plain[i].x*factor);
+   assert.equal(result[i].y,plain[i].y);
+   assert.equal(result[i].z,plain[i].z*factor);
+  }
+ }
+});
